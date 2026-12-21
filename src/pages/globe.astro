@@ -1,0 +1,311 @@
+---
+/* Isolated prototype. The main blog and its styles stay intact. */
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#f1f0ef" />
+    <meta name="robots" content="noindex" />
+    <title>SedumRov's PseudoFantasyWorld.</title>
+    <style is:global>
+      @font-face{font-family:Inter;src:url('/sr-globe/inter-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
+      :root{
+        --paper:#f1f0ef; --ink:#111; --wine:#390018; --hot:#720e34; --accent:#e77500;
+        --rail:clamp(66px,5.5vw,86px); --left:max(10vw,calc(var(--rail) + 4vw));
+        --gutter:clamp(26px,4.6vh,62px);
+        --size:min(40.5vw,57.5svh); --bottom:max(var(--gutter),env(safe-area-inset-bottom));
+        font-family:Inter,Arial,sans-serif; background:var(--paper); color:var(--ink);
+      }
+      *{box-sizing:border-box}
+      body,h1,p{margin:0}
+      body{overflow:hidden}
+      a,button{color:inherit;font:inherit;text-decoration:none}
+      button{cursor:pointer;border:0;background:none;padding:0}
+      :focus-visible{outline:2px solid var(--accent);outline-offset:5px}
+      ::selection{background:var(--wine);color:var(--paper)}
+      .stage{position:relative;isolation:isolate;overflow:hidden;height:100vh;height:100svh}
+      .rail{position:absolute;z-index:4;inset:0 auto 0 0;width:var(--rail);border-right:1px solid #39001824;
+        display:flex;flex-direction:column;align-items:center;padding:var(--gutter) 0 var(--bottom);gap:14px}
+      .round{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:50%;border:1px solid var(--wine);
+        color:var(--wine);transition:background-color .22s,color .22s}
+      .round svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;transition:transform .35s}
+      .round:is(:hover,:focus-visible,[aria-expanded="true"],[aria-pressed="true"]){background:var(--hot);color:var(--paper)}
+      .round:hover svg{transform:rotate(8deg)}
+      .round[aria-pressed="true"] svg{transform:rotate(135deg)}
+      .rule{width:1px;flex:1;margin:12px 0;background:#39001840}
+      .serial{writing-mode:vertical-rl}
+      .micro{font-weight:650;font-size:clamp(10px,.76vw,13px);line-height:1.4;letter-spacing:.135em;color:var(--wine)}
+      .hero{position:absolute;z-index:1;left:var(--left);top:37%;transform:translateY(-50%);pointer-events:none}
+      .eyebrow{display:flex;gap:11px;align-items:center;margin-bottom:clamp(22px,4vh,50px)}
+      .eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+      h1{font-size:min(6.29vw,12.2svh);font-weight:865;line-height:.99;letter-spacing:-.061em;margin-left:-.044em}
+      h1 span{display:block;color:var(--wine)}
+      .legend{position:absolute;left:var(--left);bottom:var(--bottom);z-index:1}
+      .legend,.transport{display:flex;align-items:center;gap:20px}
+      .legend .note{color:#675e60;font-size:10px;letter-spacing:.12em}
+      .transport{gap:10px;min-height:38px}
+      .transport svg{width:14px;height:14px;fill:currentColor}
+      .transport:hover{color:var(--hot)}
+      .transport[aria-pressed="false"] .play,.transport[aria-pressed="true"] .pause{display:none}
+      .separator{width:32px;height:1px;background:#3900184d}
+      .orb{position:absolute;z-index:0;right:calc(var(--size)*-.145);bottom:calc(var(--size)*-.095);
+        width:var(--size);aspect-ratio:1;transition:transform .85s cubic-bezier(.66,0,.12,1);transform-origin:center}
+      canvas{width:100%;height:100%;display:block;border-radius:50%;cursor:grab;touch-action:none;user-select:none}
+      canvas:active{cursor:grabbing}
+      .hero,.note,.separator,.inspect{transition:opacity .28s ease,visibility .28s}
+      .inspect{position:absolute;top:var(--gutter);left:var(--left);visibility:hidden;opacity:0;pointer-events:none}
+      .inspect small{display:block;font-weight:500;font-size:10px;color:#675e60;margin-top:6px}
+      .stage:not(.expanded) .hero{transition-delay:.33s}
+      .expanded .orb{transform:translate(var(--tx),var(--ty)) scale(var(--zoom))}
+      .expanded :is(.hero,.note,.separator){visibility:hidden;opacity:0}
+      .expanded .inspect{opacity:1;visibility:visible;transition-delay:.44s}
+      .menu{position:absolute;z-index:3;left:var(--rail);top:0;bottom:0;width:min(330px,100% - var(--rail));background:var(--paper);
+        border-right:1px solid #39001826;padding:var(--gutter) 28px;box-shadow:12px 0 32px #39001808}
+      .menu a{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid #39001830;
+        font-size:26px;font-weight:700;letter-spacing:-.045em}
+      .menu a:hover{color:var(--hot)}
+      .menu a span{font-size:18px}
+      .menu p{margin-bottom:28px}
+      @media(max-aspect-ratio:11/10){
+        :root{--size:min(67vw,50svh);--left:calc(var(--rail) + 5vw)}
+        .hero{top:34%}
+        .legend{display:block}.separator,.note{display:none}
+        h1{font-size:7.4vw}
+      }
+      @media(max-width:700px){
+        :root{--rail:54px;--gutter:24px;--left:calc(var(--rail) + 5vw)}
+        .round{width:36px;height:36px}.rail{gap:10px}
+        .micro{font-size:9px}.note,.separator{display:none}
+        h1{font-size:min(6.2vw,12.2vh)}
+      }
+      @media(max-width:600px) and (max-aspect-ratio:1/1){
+        :root{--size:min(89vw,49svh)}
+        .hero{top:34%}
+        .eyebrow{margin-bottom:21px;font-size:8px}
+        h1{font-size:clamp(21px,7.12vw,45px)}
+        .hero{transition:opacity .25s,visibility .25s}
+        .stage:not(.expanded) .legend{bottom:auto;top:calc(34% + 11vw + 28px)}
+        .transport{gap:6px}.transport svg{width:11px}
+      }
+      @media(max-height:450px){
+        :root{--gutter:14px;--rail:52px}
+        .round{width:34px;height:34px}
+        .rail{gap:8px}.rule{margin:3px 0}.micro{font-size:8px}.eyebrow{margin-bottom:14px}
+        .inspect small,.note,.separator{display:none}
+        .menu{overflow:auto}
+      }
+      @media(prefers-reduced-motion:reduce){*{transition:none!important;transition-delay:0s!important}}
+    </style>
+  </head>
+  <body>
+    <main class="stage" id="scene">
+      <aside class="rail">
+        <button class="round" id="toggleMenu" type="button" aria-label="菜单" title="菜单" aria-controls="menu" aria-expanded="false">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6H18M2 14H18"/></svg>
+        </button>
+        <button class="round" id="expand" type="button" aria-label="查看完整地球仪" title="查看完整地球仪" aria-pressed="false">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10H18M10 2V18"/></svg>
+        </button>
+        <div class="rule"></div>
+        <span class="serial micro">SR — 001</span>
+      </aside>
+      <nav id="menu" class="menu" hidden aria-label="站点导航">
+        <p class="micro">SEDUMROV / INDEX</p>
+        <a href="https://sedumrov.github.io/">Home <span>↗</span></a>
+        <a href="https://sedumrov.github.io/blog/">Blog <span>↗</span></a>
+        <a href="https://sedumrov.github.io/about/">About <span>↗</span></a>
+      </nav>
+      <header class="hero">
+        <p class="eyebrow micro">PERSONAL SPACE / EST. 2026</p>
+        <h1>SedumRov's <span>PseudoFantasyWorld.</span></h1>
+      </header>
+      <p class="inspect micro">SR — 001 / GLOBE <small>DRAG TO ROTATE</small></p>
+      <div class="orb" id="orb">
+        <canvas id="globe-canvas" role="img" aria-label="地轴向右后方倾斜的酒红色经纬线球。拖动或使用左右方向键旋转。" tabindex="0"></canvas>
+      </div>
+      <footer class="legend">
+        <button class="transport micro" type="button" id="pause" aria-pressed="false" aria-label="暂停自转">
+          <svg viewBox="0 0 14 14" aria-hidden="true">
+            <path class="pause" d="M2 1h3v12H2zM9 1h3v12H9z"/>
+            <path class="play" d="M2 1L13 7 2 13Z"/>
+          </svg>
+          <span id="verb">PAUSE</span>
+        </button>
+        <span class="separator"></span>
+        <span class="note micro">AN EXPERIMENTAL DIGITAL SPACE</span>
+      </footer>
+    </main>
+    <script is:inline>
+    (() => {
+      const get = id => document.getElementById(id);
+      const scene = get('scene'), orb = get('orb'), canvas = get('globe-canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const TAU = Math.PI*2, rad = Math.PI/180;
+      const config = {
+        radius:180, cameraDistance:420, roll:34, away:51,
+        period:96, divisions:24, ink:'#5b0026', line:1.15
+      };
+      const k = config.radius / config.cameraDistance;
+      const s = Math.sin(config.roll*rad), c = Math.cos(config.roll*rad);
+      const a = Math.sin(config.away*rad), b = Math.cos(config.away*rad);
+      // 右手坐标，+z 指向相机。U 是固定地轴，E、F 是赤道面上的正交基。
+      const U = [s*b, c*b,-a], E = [c,-s,0], F = [s*a,c*a,b];
+      const zero = [0,0,0];
+      const mul = (v,n) => v.map(v0 => v0*n);
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      let paused = reduced.matches, expanded = false;
+      let angle = .06, spin = 0, pointer = null, lastTime = null, frame = 0;
+      let size, midpoint, radius, projection, parallels;
+
+      // 在单位球上，整条经线或纬线可写作 P(t) = O + A cos(t) + B sin(t)。
+      // 相机可见条件 P.z >= R / D。解析求切点，再只采样朝向相机的弧段。
+      function arc(path, O, A, B, lo, hi) {
+        const amp = Math.hypot(A[2], B[2]), h = k - O[2];
+        if (h >= amp) return;
+        if (h <= -amp) { segment(lo, hi); return; }
+        const center = Math.atan2(B[2], A[2]), half = Math.acos(h/amp);
+        const first = Math.ceil((lo - center - half) / TAU);
+        const last = Math.floor((hi - center + half) / TAU);
+        for (let i=first; i<=last; i++) {
+          const t = center + i*TAU;
+          const start = Math.max(lo,t-half), end = Math.min(hi,t+half);
+          if (end>start) segment(start,end);
+        }
+        function segment(start,end) {
+          const n = Math.max(2, Math.ceil((end-start)*Math.sqrt(radius*1.8)));
+          for (let i=0;i<=n;i++) {
+            const t=start+(end-start)*i/n, u=Math.cos(t), v=Math.sin(t);
+            const z=O[2]+A[2]*u+B[2]*v;
+            // 按球面切圆半径归一化透视投影，使轮廓恒定在 radius 处。
+            const scale=projection/(1-k*z);
+            const x=midpoint+scale*(O[0]+A[0]*u+B[0]*v);
+            const y=midpoint-scale*(O[1]+A[1]*u+B[1]*v);
+            if (!i) path.moveTo(x,y);
+            else path.lineTo(x,y);
+          }
+        }
+      }
+
+      function draw() {
+        const grid = new Path2D(parallels);
+        for (let j=0; j<config.divisions; j++) {
+          const lon=angle+j*TAU/config.divisions;
+          const co=Math.cos(lon), si=Math.sin(lon);
+          const meridian=[F[0]*co+E[0]*si,F[1]*co+E[1]*si,F[2]*co];
+          arc(grid,zero,meridian,U,-Math.PI/2,Math.PI/2);
+        }
+        ctx.clearRect(0,0,size,size);
+        ctx.fillStyle='#f1f0ef';
+        ctx.beginPath(); ctx.arc(midpoint,midpoint,radius,0,TAU); ctx.fill();
+        ctx.lineJoin='round'; ctx.lineCap='round';
+        ctx.lineWidth=config.line; ctx.strokeStyle=config.ink;
+        ctx.stroke(grid);
+      }
+      function resize() {
+        const w=scene.clientWidth, h=scene.clientHeight;
+        const rail=document.querySelector('.rail').offsetWidth;
+        const style=getComputedStyle(orb), normal=parseFloat(style.width);
+        const full=Math.min((w-rail)*.89,h*.79);
+        // 在放大模式下重新光栅化，保证线条保持 1.15 CSS px。
+        orb.style.setProperty('--tx',(rail/2-w/2+normal/2+parseFloat(style.right))+'px');
+        orb.style.setProperty('--ty',(-h/2+normal/2+parseFloat(style.bottom))+'px');
+        orb.style.setProperty('--zoom',full/normal);
+        size=expanded?full:normal;
+        const pixels=Math.ceil(size*Math.min(Math.max(devicePixelRatio||1,1.6),3));
+        canvas.width=canvas.height=pixels;
+        ctx.setTransform(pixels/size,0,0,pixels/size,0,0);
+        midpoint=size/2; radius=midpoint-2;
+        projection=radius*Math.sqrt(1-k*k);
+        // 纬线沿地轴旋转时投影不变，窗口变化时才重建。
+        parallels=new Path2D();
+        parallels.arc(midpoint,midpoint,radius,0,TAU);
+        for (let j=1;j<config.divisions/2;j++) {
+          const lat=-Math.PI/2+TAU*j/config.divisions;
+          arc(parallels,mul(U,Math.sin(lat)),mul(F,Math.cos(lat)),
+            mul(E,Math.cos(lat)),-Math.PI,Math.PI);
+        }
+        draw();
+      }
+      function advance(now) {
+        frame=0;
+        if(document.hidden || pointer || paused) return;
+        const dt=lastTime===null?0:Math.min(.08,Math.max(0,(now-lastTime)/1000));
+        lastTime=now;
+        const decay=Math.exp(-4.8*dt);
+        angle=(angle+dt*TAU/config.period+spin*(1-decay)/4.8)%TAU;
+        spin*=decay;
+        draw(); frame=requestAnimationFrame(advance);
+      }
+      function schedule() {
+        cancelAnimationFrame(frame); lastTime=null;
+        if(!paused && !document.hidden && !pointer) frame=requestAnimationFrame(advance);
+      }
+      function setPause(state) {
+        paused=state; spin=0;
+        get('verb').textContent=paused?'PLAY':'PAUSE';
+        get('pause').setAttribute('aria-pressed',String(paused));
+        get('pause').setAttribute('aria-label',paused?'开始自转':'暂停自转');
+        schedule();
+      }
+      function setMenu(open) {
+        get('menu').hidden=!open;
+        get('toggleMenu').setAttribute('aria-expanded',String(open));
+      }
+      function inspect(value) {
+        setMenu(false); expanded=value;
+        scene.classList.toggle('expanded',expanded);
+        const btn=get('expand');
+        btn.setAttribute('aria-pressed',String(expanded));
+        btn.title=expanded?'回到右下角':'查看完整地球仪';
+        btn.setAttribute('aria-label',btn.title);
+        resize();
+      }
+      get('toggleMenu').onclick=()=>setMenu(get('menu').hidden);
+      get('expand').onclick=()=>inspect(!expanded);
+      get('pause').onclick=()=>setPause(!paused);
+      document.addEventListener('pointerdown',e=>{
+        if(!e.target.closest('#menu, #toggleMenu')) setMenu(false);
+      });
+      document.addEventListener('keydown',e=>{
+        if(e.key==='Escape') {
+          if(!get('menu').hidden) {setMenu(false);get('toggleMenu').focus();}
+          else if(expanded) {inspect(false);get('expand').focus();}
+        }
+        if(e.target!==canvas) return;
+        if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+          angle+=(e.key==='ArrowLeft'?-1:1)*rad*4;spin=0;draw();e.preventDefault();
+        }else if(e.key===' '){e.preventDefault();setPause(!paused);}
+      });
+      canvas.addEventListener('pointerdown',e=>{
+        if(pointer || e.button!==0) return;
+        canvas.setPointerCapture(e.pointerId);
+        pointer={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp};
+        spin=0;schedule();
+      });
+      canvas.addEventListener('pointermove',e=>{
+        if(pointer?.id!==e.pointerId) return;
+        // 拖动在屏幕上的赤道方向分量决定绕固定轴的转角。
+        const delta=((e.clientX-pointer.x)*c+(e.clientY-pointer.y)*s)/radius;
+        const dt=Math.max(.008,(e.timeStamp-pointer.time)/1000);
+        spin=.6*spin+.4*Math.min(3,Math.max(-3,delta/dt));
+        pointer.x=e.clientX;pointer.y=e.clientY;pointer.time=e.timeStamp;
+        angle=(angle+delta)%TAU; draw();
+      });
+      function release(e) {
+        if(pointer?.id!==e.pointerId) return;
+        if(e.type!=='pointerup'||e.timeStamp-pointer.time>75||paused||reduced.matches) spin=0;
+        pointer=null; schedule();
+      }
+      for(const event of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(event,release);
+      document.addEventListener('visibilitychange',()=>{spin=0;schedule();});
+      reduced.addEventListener('change',e=>setPause(e.matches));
+      window.addEventListener('resize',resize);
+      new ResizeObserver(resize).observe(scene);
+      resize(); setPause(paused);
+    })();
+    </script>
+  </body>
+</html>
